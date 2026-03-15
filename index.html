@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NUMBER PLATE</title>
+</head>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    #result {
+      margin-top: 20px;
+    }
+
+  </style>
+<body>
+    <header>
+        <h3>Number Plate Generator</h3>
+    </header>
+    
+  <h1>Generate Nigerian Number Plate</h1>
+  <form id="plateForm">
+    <label>Owner's Name: <input type="text" name="name" required></label><br>
+    <label>Vehicle: <input type="text" name="vehicle" required></label><br>
+    <label>Date: <input type="date" name="date" required></label><br>
+    
+    <label>Ownership:
+      <select name="ownership" required>
+        <option value="">Select Category</option>
+        <option value="Private">Private</option>
+        <option value="Government">Government</option>
+        <option value="Commercial">Commercial</option>
+        <option value="Military">Military</option>
+      </select>
+    </label><br>
+
+    <label>LGA:
+      <select name="lga" id="lgaDropdown" required>
+        <option value="">Loading LGAs...</option>
+      </select>
+    </label><br>
+    
+
+    <button type="submit">Generate Plate</button>
+  </form>
+
+  <div id="result"></div>
+
+  <script>
+    // Fetch LGAs from the API
+    fetch('https://nigerian-states-and-lga.vercel.app/state/lga/?lga=Ikeja')
+      .then(res => res.json())
+      .then(data => {
+        const lgaDropdown = document.getElementById('lgaDropdown');
+        lgaDropdown.innerHTML = '<option value="">Select LGA</option>';
+        data.forEach(state => {
+          state.lgas.forEach(lga => {
+            const option = document.createElement('option');
+            option.value = lga;
+            option.textContent = `${lga} (${state.name})`;
+            lgaDropdown.appendChild(option);
+          });
+        });
+      });
+
+    // Handle form submission
+    document.getElementById('plateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData.entries());
+
+      try {
+        const response = await fetch('http://localhost:9000/generate-plate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await response.json();
+        // document.getElementById('result').innerHTML = JSON.stringify(result, null, 2);
+        // Determine color based on category
+        let plateColor = 'blue'; // default for Private
+if (result.category === 'Government') plateColor = 'red';
+else if (result.category === 'Commercial') plateColor = 'yellow';
+else if (result.category === 'Military') plateColor = 'green';
+
+// Inject styled result into the page
+document.getElementById('result').innerHTML = `
+  <div style="
+    border: 2px solid #000;
+    background-color: #f9f9f9;
+    padding: 15px;
+    width: fit-content;
+    border-radius: 8px;
+    margin-top: 20px;
+    font-family: Arial, sans-serif;
+  ">
+   <div style="font-size: 1.5em; font-weight: 700; color: #000; text-align:center">
+      ${result.state}
+    </div>
+    <div style="font-size: 1em; text-align: center; font-weight: 200"> ${result.slogan}</div>
+    <div style="font-size: 2.5em;  color: ${plateColor}; text-align: center; font-weight:700" >
+      ${result.plate}
+    </div>
+   
+    <div style="font-size: 12px; color: #000; margin-top: 4px;">
+      <p style="">FEDERAL REPUBLIC OF NIGERIA</p>
+    </div>
+  </div>
+`;
+
+      } catch (err) {
+        document.getElementById('result').innerHTML = 'Error generating plate.';
+      }
+    });
+  </script>
+</body>
+</html>
